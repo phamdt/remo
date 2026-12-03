@@ -9,9 +9,11 @@ import {
 import { runAgentMetaPath } from "../paths.js";
 import { buildAgentHostEnv } from "../security/env.js";
 import { clientAgentErrorMessage } from "../security/errors.js";
+import type { AgentBackend } from "../security/secrets.js";
 import { sanitizeLogMessage } from "../security/log-sanitize.js";
 import type { RunMode } from "../types.js";
 import { runEventBus } from "../services/event-bus.js";
+import { runViaCli } from "./cli-runner.js";
 
 export type AgentMeta = {
   agentId: string;
@@ -26,7 +28,8 @@ export type AgentRunnerOptions = {
   promptContext?: string;
   eventsPath: string;
   modelId: string;
-  apiKey: string;
+  apiKey?: string;
+  agentBackend: AgentBackend;
   timeoutMs: number;
   signal: AbortSignal;
 };
@@ -68,15 +71,32 @@ export class AgentRunner {
     this.agentRunQueue = previous.then(() => slot);
     await previous;
     try {
-      return await withAgentHostEnv(async () => this.runWithSafeEnv(options));
+      if (options.agentBackend === "cli") {
+        return await runViaCli({
+          runId: options.runId,
+          workspaceRoot: options.workspaceRoot,
+          mode: options.mode,
+          prompt: options.prompt,
+          promptContext: options.promptContext,
+          eventsPath: options.eventsPath,
+          modelId: options.modelId,
+          timeoutMs: options.timeoutMs,
+          signal: options.signal,
+          metaPath: runAgentMetaPath(options.runId),
+        });
+      }
+      return await withAgentHostEnv(async () => this.runWithSdk(options));
     } finally {
       release();
     }
   }
 
-  private async runWithSafeEnv(
+  private async runWithSdk(
     options: AgentRunnerOptions,
   ): Promise<AgentRunnerResult> {
+    if (!options.apiKey) {
+      return { ok: false, error: "Agent run failed" };
+    }
     const store = new JsonlLocalAgentStore(options.cursorStatePath);
     Cursor.configure({ local: { store } });
 

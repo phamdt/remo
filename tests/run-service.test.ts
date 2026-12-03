@@ -16,6 +16,7 @@ const secrets: AppSecrets = {
   remoteAgentToken: "read-token",
   remoteAgentApplyToken: "apply-token",
   cursorApiKey: "cursor-key",
+  agentBackend: "sdk",
   modelId: "test-model",
 };
 

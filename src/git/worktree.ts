@@ -77,13 +77,35 @@ export async function addWorktree(
     return;
   }
 
+  const startRef = await resolveStartRef(barePath, baseRef);
   const add = await git(
-    ["worktree", "add", "-B", branch, worktreePath, baseRef],
+    ["worktree", "add", "-B", branch, worktreePath, startRef],
     barePath,
   );
   if (add.code !== 0) {
     throw new GitCommandError("git worktree add failed", add.stderr);
   }
+}
+
+async function resolveStartRef(
+  barePath: string,
+  baseRef: string,
+): Promise<string> {
+  const candidates = baseRef.startsWith("origin/")
+    ? [baseRef, baseRef.slice("origin/".length)]
+    : [`origin/${baseRef}`, baseRef];
+
+  for (const candidate of candidates) {
+    const resolved = await git(["rev-parse", "--verify", candidate], barePath);
+    if (resolved.code === 0) {
+      return candidate;
+    }
+  }
+
+  throw new GitCommandError(
+    `git ref not found: ${baseRef}`,
+    `Tried: ${candidates.join(", ")}`,
+  );
 }
 
 export async function hasChanges(worktreePath: string): Promise<boolean> {

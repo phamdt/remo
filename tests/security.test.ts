@@ -44,6 +44,14 @@ describe("security", () => {
     expect(process.env.GITHUB_TOKEN).toBeUndefined();
   });
 
+  it("defaults to CLI backend when CURSOR_API_KEY is missing", () => {
+    delete process.env.CURSOR_API_KEY;
+    __resetSecretsForTests();
+    const loaded = initializeSecrets();
+    expect(loaded.agentBackend).toBe("cli");
+    expect(loaded.cursorApiKey).toBeUndefined();
+  });
+
   it("injects github token only into git env", () => {
     initializeSecrets();
     const gitEnv = buildGitEnv();

@@ -23,6 +23,8 @@ export function startServer() {
   const port = Number(process.env.PORT ?? 8080);
   const app = createApp();
 
-  console.log(`Remote agent API listening on :${port} (data: ${getDataRoot()})`);
-  serve({ fetch: app.fetch, port });
+  console.log(
+    `Remote agent API listening on 0.0.0.0:${port} (data: ${getDataRoot()})`,
+  );
+  serve({ fetch: app.fetch, port, hostname: "0.0.0.0" });
 }

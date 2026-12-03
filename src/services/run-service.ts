@@ -89,10 +89,6 @@ export class RunService {
   }
 
   createRun(request: CreateRunRequest, bearerToken: string): { id: string } {
-    if (!this.secrets.cursorApiKey) {
-      throw new Error("CURSOR_API_KEY is not configured");
-    }
-
     this.assertApplyToken(request.mode, bearerToken);
 
     const workspace = getWorkspaceById(request.workspaceId, this.configDir);
@@ -270,6 +266,7 @@ export class RunService {
         eventsPath: runEventsPath(run.id),
         modelId: this.secrets.modelId,
         apiKey: this.secrets.cursorApiKey,
+        agentBackend: this.secrets.agentBackend,
         timeoutMs: this.timeoutMs,
         signal,
       });
